@@ -226,11 +226,7 @@ body{margin:0}
       body: new URLSearchParams(data).toString()
     });
   }
-  function newId() {
-    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
-  }
-
-  function openNameModal(id) {
+  function openNameModal(email) {
     var prevFocus = document.activeElement;
     var overlay = document.createElement("div");
     overlay.style.cssText = "position:fixed;inset:0;z-index:1000;background:rgba(27,26,23,0.55);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box";
@@ -283,7 +279,7 @@ body{margin:0}
       }
       busy = true;
       go.textContent = "Sending...";
-      post({ action: "name", id: id, first: f, last: l }).then(done).catch(function () {
+      post({ action: "name", email: email, first: f, last: l }).then(done).catch(function () {
         busy = false;
         go.textContent = "Submit";
         alert("Something went wrong. Please try again in a moment.");
@@ -311,10 +307,9 @@ body{margin:0}
       busy = true;
       var label = btn.textContent;
       btn.textContent = "Sending...";
-      var id = newId();
-      post({ email: email, id: id }).then(function () {
+      post({ email: email }).then(function () {
         wrap.innerHTML = '<p role="status" style="margin:0;font-family:' + SERIF + ';font-size:32px;line-height:1.1;flex:1 1 100%">You\'re on the list. We\'ll email you the second we have the date.</p>';
-        openNameModal(id);
+        openNameModal(email);
       }).catch(function () {
         busy = false;
         btn.textContent = label;
