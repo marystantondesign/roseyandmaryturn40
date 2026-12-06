@@ -111,7 +111,7 @@ body{margin:0}
 <div style="flex:1 1 420px;display:flex;flex-wrap:wrap;gap:12px">
 <label for="email" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Email address</label>
 <input id="email" type="email" placeholder="you@email.com" style="flex:1 1 240px;min-height:56px;box-sizing:border-box;padding:0 18px;border:1.5px solid #1B1A17;background:#F7F3EC;font-family:'DM Mono',monospace;font-size:16px;color:#1B1A17">
-<button type="button" style="min-height:56px;padding:0 32px;border:0;background:#1B1A17;color:#F7F3EC;font-family:'DM Mono',monospace;font-size:13px;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;cursor:pointer">Notify me</button>
+<button type="button" data-notify style="min-height:56px;padding:0 32px;border:0;background:#1B1A17;color:#F7F3EC;font-family:'DM Mono',monospace;font-size:13px;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;cursor:pointer">Notify me</button>
 </div>
 </div>
 </div>
@@ -202,7 +202,7 @@ body{margin:0}
 <div style="display:flex;flex-direction:column;gap:12px;margin-top:28px">
 <label for="email-m" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Email address</label>
 <input id="email-m" type="email" placeholder="you@email.com" style="min-height:56px;box-sizing:border-box;padding:0 18px;border:1.5px solid #1B1A17;background:#F7F3EC;font-family:'DM Mono',monospace;font-size:16px;color:#1B1A17">
-<button type="button" style="min-height:56px;border:0;background:#1B1A17;color:#F7F3EC;font-family:'DM Mono',monospace;font-size:13px;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;cursor:pointer">Notify me</button>
+<button type="button" data-notify style="min-height:56px;border:0;background:#1B1A17;color:#F7F3EC;font-family:'DM Mono',monospace;font-size:13px;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;cursor:pointer">Notify me</button>
 </div>
 </div>
 
@@ -212,5 +212,42 @@ body{margin:0}
 </div>
 
 </div>
+<script>
+(function () {
+  var ENDPOINT = "https://script.google.com/macros/s/AKfycbypur8Qya3BZ0_q-0KtFbHhXTH6uZj73ZFNseomhoPX7lkLU0-fjp5SsZONUmz60H6J/exec";
+  document.querySelectorAll("button[data-notify]").forEach(function (btn) {
+    var wrap = btn.parentElement;
+    var input = wrap.querySelector("input[type=email]");
+    var busy = false;
+    function submit() {
+      if (busy) return;
+      var email = (input.value || "").trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        input.focus();
+        input.style.outline = "3px solid #5A1633";
+        return;
+      }
+      input.style.outline = "";
+      busy = true;
+      var label = btn.textContent;
+      btn.textContent = "Sending...";
+      fetch(ENDPOINT, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "email=" + encodeURIComponent(email)
+      }).then(function () {
+        wrap.innerHTML = '<p role="status" style="margin:0;font-family:\'Instrument Serif\',Georgia,serif;font-size:32px;line-height:1.1;flex:1 1 100%">You\'re on the list. We\'ll email you the second we have the date.</p>';
+      }).catch(function () {
+        busy = false;
+        btn.textContent = label;
+        alert("Something went wrong. Please try again in a moment.");
+      });
+    }
+    btn.addEventListener("click", submit);
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+  });
+})();
+</script>
 </body>
 </html>
