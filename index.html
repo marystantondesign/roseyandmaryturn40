@@ -215,6 +215,86 @@ body{margin:0}
 <script>
 (function () {
   var ENDPOINT = "https://script.google.com/macros/s/AKfycbypur8Qya3BZ0_q-0KtFbHhXTH6uZj73ZFNseomhoPX7lkLU0-fjp5SsZONUmz60H6J/exec";
+  var SERIF = "'Instrument Serif',Georgia,serif";
+  var MONO = "'DM Mono',ui-monospace,monospace";
+
+  function post(data) {
+    return fetch(ENDPOINT, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(data).toString()
+    });
+  }
+  function newId() {
+    return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2);
+  }
+
+  function openNameModal(id) {
+    var prevFocus = document.activeElement;
+    var overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:1000;background:rgba(27,26,23,0.55);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box";
+    overlay.innerHTML =
+      '<div role="dialog" aria-modal="true" aria-labelledby="nm-title" style="background:#F7F3EC;color:#1B1A17;border:1.5px solid #1B1A17;box-shadow:8px 8px 0 #1B1A17;width:100%;max-width:440px;padding:28px;box-sizing:border-box;font-family:' + MONO + '">' +
+      '<p style="margin:0;font-size:12px;letter-spacing:0.22em;text-transform:uppercase;color:#5A1633">One more thing</p>' +
+      '<h2 id="nm-title" style="margin:12px 0 0;font-family:' + SERIF + ';font-weight:400;font-size:38px;line-height:1.05">Please add your first and last name.</h2>' +
+      '<div style="display:flex;flex-direction:column;gap:12px;margin-top:22px">' +
+      '<label for="nm-first" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">First name</label>' +
+      '<input id="nm-first" type="text" autocomplete="given-name" placeholder="First name" style="min-height:52px;box-sizing:border-box;padding:0 16px;border:1.5px solid #1B1A17;background:#fff;font-family:' + MONO + ';font-size:16px;color:#1B1A17">' +
+      '<label for="nm-last" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Last name</label>' +
+      '<input id="nm-last" type="text" autocomplete="family-name" placeholder="Last name" style="min-height:52px;box-sizing:border-box;padding:0 16px;border:1.5px solid #1B1A17;background:#fff;font-family:' + MONO + ';font-size:16px;color:#1B1A17">' +
+      '<button type="button" id="nm-go" style="min-height:52px;border:0;background:#1B1A17;color:#F7F3EC;font-family:' + MONO + ';font-size:13px;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;cursor:pointer">Submit</button>' +
+      '<button type="button" id="nm-skip" style="min-height:40px;border:0;background:none;color:#1B1A17;font-family:' + MONO + ';font-size:12px;letter-spacing:0.12em;text-transform:uppercase;text-decoration:underline;cursor:pointer">Skip for now</button>' +
+      '</div></div>';
+    document.body.appendChild(overlay);
+
+    var first = overlay.querySelector("#nm-first");
+    var last = overlay.querySelector("#nm-last");
+    var go = overlay.querySelector("#nm-go");
+    var skip = overlay.querySelector("#nm-skip");
+    var dialog = overlay.firstChild;
+    first.focus();
+
+    function close() {
+      document.removeEventListener("keydown", onKey);
+      overlay.remove();
+      if (prevFocus && prevFocus.focus) { try { prevFocus.focus(); } catch (e) {} }
+    }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    skip.addEventListener("click", close);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) close(); });
+
+    function done() {
+      dialog.innerHTML = '<p role="status" style="margin:0;font-family:' + SERIF + ';font-size:38px;line-height:1.05">Thank you. See you in New York.</p>' +
+        '<button type="button" id="nm-close" style="margin-top:22px;width:100%;min-height:52px;border:0;background:#1B1A17;color:#F7F3EC;font-family:' + MONO + ';font-size:13px;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;cursor:pointer">Close</button>';
+      var c = dialog.querySelector("#nm-close");
+      c.addEventListener("click", close);
+      c.focus();
+    }
+    var busy = false;
+    function submitName() {
+      if (busy) return;
+      var f = first.value.trim(), l = last.value.trim();
+      if (!f || !l) {
+        (f ? last : first).focus();
+        (f ? last : first).style.outline = "3px solid #5A1633";
+        return;
+      }
+      busy = true;
+      go.textContent = "Sending...";
+      post({ action: "name", id: id, first: f, last: l }).then(done).catch(function () {
+        busy = false;
+        go.textContent = "Submit";
+        alert("Something went wrong. Please try again in a moment.");
+      });
+    }
+    go.addEventListener("click", submitName);
+    [first, last].forEach(function (el) {
+      el.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submitName(); } });
+    });
+  }
+
   document.querySelectorAll("button[data-notify]").forEach(function (btn) {
     var wrap = btn.parentElement;
     var input = wrap.querySelector("input[type=email]");
@@ -231,13 +311,10 @@ body{margin:0}
       busy = true;
       var label = btn.textContent;
       btn.textContent = "Sending...";
-      fetch(ENDPOINT, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: "email=" + encodeURIComponent(email)
-      }).then(function () {
-        wrap.innerHTML = '<p role="status" style="margin:0;font-family:\'Instrument Serif\',Georgia,serif;font-size:32px;line-height:1.1;flex:1 1 100%">You\'re on the list. We\'ll email you the second we have the date.</p>';
+      var id = newId();
+      post({ email: email, id: id }).then(function () {
+        wrap.innerHTML = '<p role="status" style="margin:0;font-family:' + SERIF + ';font-size:32px;line-height:1.1;flex:1 1 100%">You\'re on the list. We\'ll email you the second we have the date.</p>';
+        openNameModal(id);
       }).catch(function () {
         busy = false;
         btn.textContent = label;
